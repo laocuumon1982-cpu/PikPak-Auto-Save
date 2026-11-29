@@ -604,6 +604,7 @@ function renderSettings() {
       <div class="fr" style="margin-top:10px"><button class="btn" id="m-copy">⧉ Chép thiết lập từ máy đã chọn</button><button class="btn out" id="m-del">✕ Xóa hồ sơ máy đã chọn</button></div></div>
     <div class="sec"><h4 style="text-transform:none;font-size:13px">Sao lưu Dữ liệu (SQLite): pikpak.db và config.json</h4><div class="d">Phòng khi ổ cứng hỏng: <b>pikpak.db</b> (SQLite: Danh sách đã có, lịch sử tải, nhật ký) và <b>config.json</b> (thư mục phim, cài đặt) được nén và đưa lên ${esc(S2.backup_remote)}.</div>
       ${ck("backup_on", "Sau mỗi lần tải xong, tự sao lưu Dữ liệu (SQLite): pikpak.db và config.json lên PikPak")}
+      <div class="fr"><label>Thư mục sao lưu trong My PikPak</label><input data-k="backup_path" value="${esc(S2.backup_path)}" style="flex:1;min-width:220px" placeholder="My Pack/2026/_Backup PikPakShare"></div>
       <div class="fr"><button class="btn red shine" id="m-bk">☁ Sao lưu lên PikPak ngay</button><button class="btn" id="m-rpk">⟲ Khôi phục từ PikPak...</button>
         <button class="btn pc-only" id="m-bf">⇩ Sao lưu ra file...</button><button class="btn pc-only" id="m-rf">⇧ Khôi phục từ file...</button></div>
       <div class="d">${S2.last_backup ? "✔ Lần sao lưu gần nhất: " + esc(S2.last_backup) : "Chưa sao lưu lần nào."}</div></div>

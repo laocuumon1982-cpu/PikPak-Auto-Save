@@ -44,7 +44,7 @@ except Exception:
     TRAY_OK = False
 
 APP_TITLE = "PikPak Auto Save"
-APP_VERSION = "v3.4 by Duy Anh"
+APP_VERSION = "v3.5 by Duy Anh"
 APP_NAME = f"{APP_TITLE} {APP_VERSION}"
 BASE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA_DIR = BASE / "Data"                # v5.9: mọi dữ liệu nằm trong Data\ -> lên bản mới chỉ cần chép thư mục Data
@@ -79,6 +79,7 @@ BACKUP_FILES = ("config.json", "pikpak.db", "owned.json", "history.json")   # js
 DB_FILE = DATA_DIR / "pikpak.db"            # v3.1: Danh sách đã có + lịch sử tải + nhật ký (SQLite, 1 file)
 JSON_OLD_DIR = DATA_DIR / "_JSON_cu"        # file JSON cũ được giữ lại ở đây sau khi chuyển sang SQLite
 BACKUP_DIR = "_Backup PikPakShare"
+BACKUP_PATH = "My Pack/2026/" + BACKUP_DIR      # mặc định: nơi sao lưu dữ liệu trong My PikPak
 EXE_NAME = "PikPak Auto Save.exe"
 OLD_EXE_NAMES = ("PikPak Auto Download.exe", "Auto Download - PikPak Share.exe")     # tên exe v1.1 / v1.0
 MACHINE = (os.environ.get("COMPUTERNAME") or "").strip() or __import__("socket").gethostname()
@@ -324,6 +325,7 @@ DEFAULT_CONFIG = {
     "update_check": True,
     "side_collapsed": False,
     "backup_on": True,
+    "backup_path": BACKUP_PATH,
     "pikpak_user": "",
     "pikpak_pass": "",
     "profiles": {},
@@ -2158,7 +2160,7 @@ class App(tk.Tk):
         self._no_save = False
         self._new_machine = self._init_machine_profile()
         if not CONFIG_FILE.exists():
-            self.cfg["cfg_rev"] = 4
+            self.cfg["cfg_rev"] = 5
         if int(self.cfg.get("cfg_rev", 1) or 1) < 2:      # v1.1: tải về D:\DOWNLOAD HH3D\<Tên phim>, bỏ copy HDD
             self.cfg.update(download_dir=r"D:\DOWNLOAD HH3D", dl_movie_sub=True, organize=False, cfg_rev=2)
             for prof in (self.cfg.get("profiles") or {}).values():
@@ -2167,6 +2169,8 @@ class App(tk.Tk):
             self.cfg["download_dir"] = default_download_dir()
         if int(self.cfg.get("cfg_rev", 1) or 1) < 4:     # v2.1: copy về HDD từ ổ RaiDrive (đa luồng)
             self.cfg.update(dl_method="copy", cfg_rev=4)
+        if int(self.cfg.get("cfg_rev", 1) or 1) < 5:     # v3.5: sao lưu sau mỗi lần tải xong vào My Pack/2026/_Backup PikPakShare
+            self.cfg.update(backup_on=True, backup_path=BACKUP_PATH, cfg_rev=5)
         for f in self.cfg["folders"]:
             fid(f)
             if not f.get("dest_rev"):        # v2.0: đích đến (HDD / My PikPak) nằm trong từng thư mục phim
@@ -7674,9 +7678,14 @@ class App(tk.Tk):
         self.after(max(1, mins or 5) * 60000, self._rd_tick)
 
     # ================================================================ SAO LƯU / KHÔI PHỤC
-    def _backup_remote(self):
-        return f"{self.cfg.get('pikpak_remote', 'pikpak') or 'pikpak'}:" + pikpak_join(self.cfg.get("pikpak_root", ""),
-                                                                                       BACKUP_DIR)
+    def _backup_remote(self, old=False):
+        """Thư mục sao lưu trong My PikPak (mặc định My Pack/2026/_Backup PikPakShare).
+        old=True: chỗ cũ trước v3.5 (<thư mục gốc My PikPak>/_Backup PikPakShare) - để khôi phục bản sao lưu cũ."""
+        rem = f"{self.cfg.get('pikpak_remote', 'pikpak') or 'pikpak'}:"
+        if old:
+            return rem + pikpak_join(self.cfg.get("pikpak_root", ""), BACKUP_DIR)
+        path = str(self.cfg.get("backup_path") or "").strip().strip("/") or BACKUP_PATH
+        return rem + path
 
     def schedule_backup(self):
         if not self.cfg.get("backup_on", True) or self._backup_pending:
@@ -7749,6 +7758,9 @@ class App(tk.Tk):
         self.update()
         code, out, err = run_rclone(r, ["copyto", f"{self._backup_remote()}/PikPakShare_backup_latest.zip",
                                         str(tmp)], 300)
+        if (code != 0 or not tmp.is_file()) and self._backup_remote(old=True) != self._backup_remote():
+            code, out, err = run_rclone(r, ["copyto", f"{self._backup_remote(old=True)}/PikPakShare_backup_latest.zip",
+                                            str(tmp)], 300)
         if code != 0 or not tmp.is_file():
             self.bk_status.set("⚠ Không tải được bản sao lưu: " + (err or out).strip()[-150:])
             return

@@ -1,6 +1,12 @@
 PIKPAK AUTO SAVE by Duy Anh - NHẬT KÝ PHIÊN BẢN
 =========================================================
 
+v3.5  (29/11/2026)
+  - Sửa sao lưu lên PikPak: mặc định BẬT "Sau mỗi lần tải xong, tự sao lưu" và luôn lưu vào
+    My Pack/2026/_Backup PikPakShare (trước đây đi theo "thư mục gốc My PikPak" nên có thể lưu lệch chỗ).
+    Đổi được ở Cài đặt -> Máy này & Sao lưu -> "Thư mục sao lưu trong My PikPak".
+  - Khôi phục từ PikPak: không thấy bản sao lưu ở chỗ mới thì tự tìm ở chỗ cũ.
+
 v3.4  (22/11/2026)
   - Đổi thứ tự Quét & Tải: trước đây làm xong từng tập (Save My PikPak -> tải về HDD) rồi mới sang tập sau;
     nay ① Save TẤT CẢ tập mới (mọi phim) vào My PikPak trước, ② rồi mới tải lần lượt từng tập về PC.

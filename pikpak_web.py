@@ -105,13 +105,15 @@ class Engine:
         self._no_save = False
         self.new_machine = self._init_machine_profile()
         if not CONFIG_FILE.exists():
-            self.cfg["cfg_rev"] = 4
+            self.cfg["cfg_rev"] = 5
         if int(self.cfg.get("cfg_rev", 1) or 1) < 2:
             self.cfg.update(download_dir=r"D:\DOWNLOAD HH3D", dl_movie_sub=True, organize=False, cfg_rev=2)
         if not self.cfg.get("download_dir"):
             self.cfg["download_dir"] = core.default_download_dir()
         if int(self.cfg.get("cfg_rev", 1) or 1) < 4:
             self.cfg.update(dl_method="copy", cfg_rev=4)
+        if int(self.cfg.get("cfg_rev", 1) or 1) < 5:     # v3.5: sao lưu sau mỗi lần tải xong vào My Pack/2026/_Backup PikPakShare
+            self.cfg.update(backup_on=True, backup_path=core.BACKUP_PATH, cfg_rev=5)
         for f in self.cfg["folders"]:
             fid(f)
             if not f.get("dest_rev"):
@@ -1195,7 +1197,7 @@ class Engine:
     SETTING_KEYS = {"share_root": str, "iphone_on": bool, "iphone_dir": str, "bwlimit": str, "delay": int,
                     "extensions": str, "health_check": bool, "stale_days": int, "auto_scan": bool, "auto_interval": int,
                     "start_with_windows": bool, "startup_scan": bool, "tray_on_close": bool, "notify": bool,
-                    "admin_lock_min": int, "update_check": bool, "update_repo": str, "backup_on": bool,
+                    "admin_lock_min": int, "update_check": bool, "update_repo": str, "backup_on": bool, "backup_path": str,
                     "pikpak_root": str, "remote_tray": bool}
 
     def get_settings(self):
@@ -1205,7 +1207,7 @@ class Engine:
                    stale_days=int(c.get("stale_days", 7) or 0), auto_interval=int(c.get("auto_interval", 60) or 60),
                    admin_lock_min=int(c.get("admin_lock_min", 10) or 0), tray_on_close=c.get("tray_on_close", True),
                    notify=c.get("notify", True), iphone_on=c.get("iphone_on", True), health_check=c.get("health_check", True),
-                   startup_scan=c.get("startup_scan", True), backup_on=c.get("backup_on", True),
+                   startup_scan=c.get("startup_scan", True), backup_on=c.get("backup_on", True), backup_path=c.get("backup_path") or core.BACKUP_PATH,
                    update_check=c.get("update_check", True), remote_tray=c.get("remote_tray", True), bwlimit=str(c.get("bwlimit", "") or ""))
         profs = []
         for name, p in sorted(c.get("profiles", {}).items(), key=lambda kv: -kv[1].get("updated", 0)):
@@ -1434,6 +1436,9 @@ class Engine:
             return {"error": "Chưa có rclone.exe."}
         tmp = Path(tempfile.gettempdir()) / "PikPakShare_restore.zip"
         code, out, err = run_rclone(r, ["copyto", f"{self._backup_remote()}/PikPakShare_backup_latest.zip", str(tmp)], 300)
+        if (code != 0 or not tmp.is_file()) and self._backup_remote(old=True) != self._backup_remote():
+            code, out, err = run_rclone(r, ["copyto", f"{self._backup_remote(old=True)}/PikPakShare_backup_latest.zip",
+                                            str(tmp)], 300)
         if code != 0 or not tmp.is_file():
             return {"error": "Không tải được bản sao lưu: " + (err or out).strip()[-150:]}
         return self.restore_preview(str(tmp))
