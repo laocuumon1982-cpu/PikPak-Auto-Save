@@ -1,6 +1,12 @@
 PIKPAK AUTO SAVE by Duy Anh - NHẬT KÝ PHIÊN BẢN
 =========================================================
 
+v3.6  (29/11/2026)
+  - Dọn thư mục "_Backup PikPakShare" nằm lạc trong thư mục phim (VD CN - Vũ Động Càn Khôn 7): do bản cũ lưu sao lưu
+    vào "thư mục gốc My PikPak" = Đích 1 của thư mục phim vừa thêm / sửa. Lần sao lưu đầu (hoặc 1-2 phút sau khi mở
+    tool) tự chuyển các file sao lưu cũ sang My Pack/2026/_Backup PikPakShare rồi xóa thư mục lạc. Chỉ xóa khi bên
+    trong toàn file PikPakShare_backup*.zip.
+
 v3.5  (29/11/2026)
   - Sửa sao lưu lên PikPak: mặc định BẬT "Sau mỗi lần tải xong, tự sao lưu" và luôn lưu vào
     My Pack/2026/_Backup PikPakShare (trước đây đi theo "thư mục gốc My PikPak" nên có thể lưu lệch chỗ).

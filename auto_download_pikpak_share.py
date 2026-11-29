@@ -44,7 +44,7 @@ except Exception:
     TRAY_OK = False
 
 APP_TITLE = "PikPak Auto Save"
-APP_VERSION = "v3.5 by Duy Anh"
+APP_VERSION = "v3.6 by Duy Anh"
 APP_NAME = f"{APP_TITLE} {APP_VERSION}"
 BASE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA_DIR = BASE / "Data"                # v5.9: mọi dữ liệu nằm trong Data\ -> lên bản mới chỉ cần chép thư mục Data
@@ -7322,7 +7322,7 @@ class App(tk.Tk):
                    command=self.delete_profile_selected).pack(side="left", padx=8)
         g.section("Sao lưu Dữ liệu (SQLite): pikpak.db và config.json",
                   "Phòng khi ổ cứng hỏng: pikpak.db (SQLite: Danh sách đã có, lịch sử tải, nhật ký) và config.json "
-                  f"(thư mục phim, cài đặt) được nén và đưa lên My PikPak/{BACKUP_DIR}/.")
+                  f"(thư mục phim, cài đặt) được nén và đưa lên {self._backup_remote()}/.")
         g.check("Sau mỗi lần tải xong, tự sao lưu Dữ liệu (SQLite): pikpak.db và config.json lên PikPak", self.backup_on_var)
         fr = g.frame()
         ttk.Button(fr, text="☁  Sao lưu lên PikPak ngay", style="Accent.TButton", command=self.backup_now).pack(side="left")
@@ -7717,9 +7717,43 @@ class App(tk.Tk):
             if code != 0:
                 raise RuntimeError((err or out).strip()[-150:])
             run_rclone(r, ["copyto", str(tmp), f"{dest}/PikPakShare_backup_{dt.date.today():%Y-%m-%d}.zip"], 300)
+            self._backup_cleanup(r, dest)
             self.q.put(("backup", True, dt.datetime.now().strftime("%H:%M %d/%m/%Y")))
         except Exception as e:
             self.q.put(("backup", False, str(e)))
+
+    def _backup_cleanup(self, r, dest):
+        """Dọn thư mục "_Backup PikPakShare" cũ (trước v3.5 nằm trong <thư mục gốc My PikPak>, thường là thư mục
+        phim vừa sửa): chuyển các file sao lưu sang chỗ mới rồi xóa thư mục cũ. Chỉ xóa khi bên trong toàn file sao lưu."""
+        if int(self.cfg.get("bk_clean_rev", 0) or 0) >= 1:
+            return
+        rem = f"{self.cfg.get('pikpak_remote', 'pikpak') or 'pikpak'}:"
+        cands = {pikpak_join(self.cfg.get("pikpak_root", "") or "")}
+        cands.update(pikpak_join(str(f.get("pikpak_dir", "") or "")) for f in self.cfg.get("folders", []))
+        cands.update(pikpak_join(p_.rsplit("/", 1)[0]) for p_ in list(cands) if "/" in p_)
+        dest_path = dest[len(rem):] if dest.startswith(rem) else dest
+        ok_all = True
+        for c in sorted(x for x in cands if x is not None):
+            old = pikpak_join(c, BACKUP_DIR) if c else BACKUP_DIR
+            if old.strip("/") == dest_path.strip("/"):
+                continue
+            code, out, _e = run_rclone(r, ["lsf", "-R", f"{rem}{old}"], 60)
+            if code != 0:
+                continue                         # không có thư mục cũ ở đây
+            files = [x for x in out.splitlines() if x.strip()]
+            if any(not (x.startswith("PikPakShare_backup") and x.endswith(".zip")) for x in files):
+                self.q.put(("log", f"⚠ Không xóa {old}: bên trong có file không phải bản sao lưu."))
+                continue
+            if files:
+                run_rclone(r, ["move", f"{rem}{old}", dest, "--ignore-existing"], 600)
+            code, out, err = run_rclone(r, ["purge", f"{rem}{old}"], 120)
+            if code == 0:
+                self.q.put(("log", f"🧹 Đã dọn thư mục sao lưu cũ: {old} (file sao lưu đã chuyển sang {dest_path})"))
+            else:
+                ok_all = False
+                self.q.put(("log", f"⚠ Không xóa được {old}: {(err or out).strip()[-120:]}"))
+        if ok_all:
+            self.cfg["bk_clean_rev"] = 1
 
     def _on_backup_done(self, ok, info):
         self._backup_pending = False

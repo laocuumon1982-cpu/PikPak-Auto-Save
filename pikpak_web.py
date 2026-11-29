@@ -93,7 +93,7 @@ class Engine:
     BORROWED = ("note_listing", "owned_index", "is_owned", "add_owned", "remove_owned", "_scan_job", "_download_job",
                 "_download_items", "_fetch_fail", "_remove_broken", "report_error", "_fetch_one", "_copy_to_iphone",
                 "_item_ctx", "_hist_rec", "_save_one", "_hdd_one",
-                "_names_preview", "check_pikpak", "_backup_remote", "_do_backup", "diagnose_folder",
+                "_names_preview", "check_pikpak", "_backup_remote", "_do_backup", "_backup_cleanup", "diagnose_folder",
                 "_diagnose_done", "_apply_profile", "_init_machine_profile", "_fix_missing_paths",
                 "_store_machine_profile", "enqueue_upload", "_resume_uploads", "_uploader_loop", "_up_file",
                 "_upload_text", "_pw_hash", "_status_text")
@@ -164,6 +164,10 @@ class Engine:
         threading.Thread(target=self._auto_loop, daemon=True).start()
         threading.Thread(target=self._slow_loop, daemon=True).start()
         threading.Thread(target=self._uploader_loop, daemon=True).start()
+        if not int(self.cfg.get("bk_clean_rev", 0) or 0):    # dọn thư mục sao lưu cũ nằm lạc trong thư mục phim
+            t_ = threading.Timer(60, self.schedule_backup)
+            t_.daemon = True
+            t_.start()
         self._resume_uploads()
         self.check_pikpak(silent=True)
         self.log(f"{APP_NAME} · giao diện web · dữ liệu: {DATA_DIR}")
